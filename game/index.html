@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Canyon Flight · Flight Game</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+
+      :root {
+        --bg: #edf2f5;
+        --panel: #ffffff;
+        --ink: #1b2a34;
+        --ink-soft: #51707e;
+        --line: #d2dde4;
+        --accent: #e4572e;
+        --accent-dark: #c2431d;
+        --btn-ink: #ffffff;
+        --shadow: 0 10px 30px rgba(27, 42, 52, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f171d;
+          --panel: #17232c;
+          --ink: #e7eff3;
+          --ink-soft: #9cb2bf;
+          --line: #2a3c48;
+          --accent: #f0683c;
+          --accent-dark: #cf4e23;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 16px 12px 24px;
+      }
+
+      .wrap { width: min(960px, 100%); }
+
+      header.top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      h1 { font-size: 22px; margin: 0; letter-spacing: .02em; }
+      h1 .sub { font-size: 13px; color: var(--ink-soft); font-weight: 400; margin-left: 8px; }
+      .hint { font-size: 13px; color: var(--ink-soft); margin: 0; }
+
+      .stage {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        touch-action: none;
+        cursor: pointer;
+      }
+
+      .hud {
+        position: absolute;
+        top: 12px; left: 14px; right: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud .score {
+        font-size: 44px;
+        font-weight: 800;
+        color: #fff;
+        text-shadow: 0 2px 0 rgba(20, 40, 55, .35), 0 4px 14px rgba(20, 40, 55, .35);
+        line-height: 1;
+      }
+      .hud .side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+      .hud .best, .hud .scene {
+        font-size: 11px;
+        font-weight: 600;
+        color: #fff;
+        background: rgba(20, 40, 55, .38);
+        padding: 4px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      /* Flight instruments: altitude, speed and heading, lit chips along the bottom edge. */
+      .instruments {
+        position: absolute;
+        left: 14px;
+        bottom: 12px;
+        display: flex;
+        gap: 6px;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+        z-index: 2;
+      }
+      .instruments .gauge {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        background: rgba(16, 32, 44, .55);
+        border: 1px solid rgba(255, 255, 255, .22);
+        border-radius: 9px;
+        padding: 5px 9px 4px;
+        min-width: 74px;
+      }
+      .instruments .gauge .lbl {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        color: rgba(255, 255, 255, .72);
+      }
+      .instruments .gauge .val {
+        font-size: 16px;
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.15;
+      }
+      .instruments .gauge .val small {
+        font-size: 10px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, .72);
+        margin-left: 2px;
+      }
+
+      .toast {
+        position: absolute;
+        top: 66px; left: 50%;
+        transform: translateX(-50%) translateY(-8px);
+        background: rgba(16, 32, 44, .74);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: .05em;
+        padding: 9px 20px;
+        border-radius: 999px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .35s ease, transform .35s ease;
+        white-space: nowrap;
+        z-index: 3;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+        padding: 20px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        background: rgba(16, 32, 44, .45);
+        backdrop-filter: blur(2px);
+      }
+      .overlay .card { margin-top: auto; margin-bottom: auto; flex: none; }
+      .overlay[hidden] { display: none; }
+      .overlay .card {
+        background: var(--panel);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 26px 30px;
+        max-width: 420px;
+        width: 100%;
+        box-shadow: var(--shadow);
+      }
+      .overlay h2 { margin: 0 0 8px; font-size: 26px; }
+      .overlay p { margin: 0 0 6px; font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+      .overlay .final { font-size: 15px; color: var(--ink); }
+      .overlay .final b { font-size: 30px; color: var(--accent); }
+      .overlay .newbest[hidden] { display: none; }
+      .overlay .newbest {
+        display: inline-block;
+        font-size: 12px; font-weight: 700;
+        color: var(--btn-ink); background: var(--accent);
+        border-radius: 999px; padding: 3px 10px; margin-left: 6px;
+        vertical-align: middle;
+      }
+      .keys { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 4px; }
+      .keys span {
+        font-size: 12px; color: var(--ink-soft);
+        border: 1px solid var(--line); border-bottom-width: 2px;
+        border-radius: 6px; padding: 4px 9px;
+        background: var(--bg);
+      }
+
+      .btn {
+        appearance: none;
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: var(--btn-ink);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        padding: 12px 30px;
+        min-height: 48px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 var(--accent-dark);
+      }
+      .btn:hover { filter: brightness(1.05); }
+      .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-dark); }
+      .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+      .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+      .btn-ghost {
+        appearance: none;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 20px;
+        min-height: 48px;
+        cursor: pointer;
+      }
+      .btn-ghost:hover { border-color: var(--ink-soft); }
+      .btn-ghost:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+        align-items: center;
+      }
+      .bar button {
+        appearance: none;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 8px 16px;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      .bar button:hover { border-color: var(--ink-soft); }
+      .bar button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+      .bar .spacer { flex: 1; }
+      .bar .note { font-size: 12px; color: var(--ink-soft); }
+
+      footer { margin-top: 14px; font-size: 12px; color: var(--ink-soft); text-align: center; }
+
+      @media (max-width: 560px) {
+        .overlay { padding: 8px; gap: 8px; }
+        .overlay .card { padding: 13px 15px 14px; }
+        .overlay h2 { font-size: 19px; margin-bottom: 4px; }
+        .overlay p { font-size: 12px; line-height: 1.45; margin-bottom: 3px; }
+        .keys { margin: 5px 0 8px; gap: 5px; }
+        .keys span { font-size: 10.5px; padding: 2px 6px; }
+        .overlay .btn { min-height: 42px; padding: 9px 24px; font-size: 15px; }
+        .overlay .btn-ghost { min-height: 42px; padding: 9px 16px; font-size: 14px; }
+        .btn-row { gap: 8px; margin-top: 6px; }
+        .hud { top: 8px; left: 10px; right: 10px; }
+        .hud .score { font-size: 30px; }
+        .hud .best, .hud .scene { font-size: 10.5px; padding: 3px 7px; }
+        .hud .side { gap: 4px; }
+        .toast { top: 48px; font-size: 13px; padding: 7px 14px; }
+        .instruments { left: 10px; bottom: 8px; gap: 4px; }
+        .instruments .gauge { min-width: 58px; padding: 4px 7px 3px; }
+        .instruments .gauge .val { font-size: 13px; }
+        .instruments .gauge .lbl { font-size: 8px; }
+      }
+      @media (max-width: 560px) and (max-height: 560px) {
+        .overlay { padding: 6px; }
+        .overlay .card { padding: 10px 13px 11px; }
+        .overlay h2 { font-size: 17px; margin-bottom: 2px; }
+        .overlay p { font-size: 11.5px; line-height: 1.4; }
+        .keys { margin: 4px 0 6px; }
+        .overlay .btn { min-height: 40px; padding: 8px 22px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>Canyon Flight<span class="sub">a tiny airplane game</span></h1>
+        <p class="hint">Take off from Runway 27, hold Space or press and hold the screen to climb, and fly through the pillar gaps and golden rings to score. Watch your altitude, speed and heading on the instruments below.</p>
+      </header>
+
+      <div class="stage" id="stage">
+        <canvas id="game" width="960" height="600" aria-label="Flight game canvas"></canvas>
+
+        <div class="hud" aria-hidden="true">
+          <div class="score" id="hudScore">0</div>
+          <div class="side">
+            <div class="best" id="hudBest">Best 0</div>
+            <div class="scene" id="hudScene">Dawn Canyon · 10 to go</div>
+          </div>
+        </div>
+
+        <div class="instruments" aria-hidden="true">
+          <div class="gauge"><span class="lbl">ALT</span><span class="val"><span id="instAlt">804</span><small>FT</small></span></div>
+          <div class="gauge"><span class="lbl">SPD</span><span class="val"><span id="instSpd">62</span><small>KT</small></span></div>
+          <div class="gauge"><span class="lbl">HDG</span><span class="val"><span id="instHdg">090</span><small>°</small></span></div>
+        </div>
+
+        <div class="toast" id="sceneToast" aria-hidden="true"></div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="card">
+            <h2>Ready for Takeoff</h2>
+            <p>Take off from Runway 27. Hold to climb, release to descend, and fly through the pillar gaps to score. Thread the golden rings for bonus points, chain coins and skim the edges for more. Every 10 points brings a new landscape; reach 50 to cross the finish line. Hit a pillar or the ground and it's over.</p>
+            <div class="keys">
+              <span>Hold Space / ↑ / W to climb</span>
+              <span>Hold mouse to climb</span>
+              <span>Hold touch to climb</span>
+              <span>P to pause</span>
+            </div>
+            <button class="btn" id="startBtn" type="button">Start Flying</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="overOverlay" hidden>
+          <div class="card">
+            <h2>Flight Over</h2>
+            <p class="final">Score <b id="finalScore">0</b><span class="newbest" id="newBest" hidden>New Record</span></p>
+            <p id="finalBest">Best 0</p>
+            <p id="finalCoins">Coins collected: 0</p>
+            <p id="finalRings">Rings flown: 0</p>
+            <button class="btn" id="againBtn" type="button">Fly Again</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="finishOverlay" hidden>
+          <div class="card">
+            <h2>You Crossed the Finish Line!</h2>
+            <p class="final">Score <b id="finishScore">50</b></p>
+            <p id="finishCoins">Coins collected: 0</p>
+            <p id="finishRings">Rings flown: 0</p>
+            <p>You reached 50 points and flew past the finish line. Want to play again?</p>
+            <div class="btn-row">
+              <button class="btn" id="finishAgainBtn" type="button">Play Again</button>
+              <button class="btn-ghost" id="finishContinueBtn" type="button">Keep Flying</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay" id="pauseOverlay" hidden>
+          <div class="card">
+            <h2>Paused</h2>
+            <p>Press P or tap the button to keep flying.</p>
+            <button class="btn" id="resumeBtn" type="button">Resume</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bar">
+        <button id="pauseBtn" type="button">Pause</button>
+        <button id="restartBtn" type="button">Restart</button>
+        <button id="soundBtn" type="button" aria-pressed="true">Sound: On</button>
+        <span class="spacer"></span>
+        <span class="note">Difficulty rises very slowly: speed picks up only slightly over a long flight, and gaps narrow just a touch. The scenery changes every 10 points — five landscapes in all — and after 50 points it loops back to the first. Rings, coins and near-miss skims also score.</span>
+      </div>
+
+      <footer>All artwork and sound effects are drawn and synthesized in code — no external assets, and it works offline.</footer>
+    </div>
+
+    <script src="js/audio.js"></script>
+    <script src="js/scenery.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>
