@@ -49,6 +49,33 @@
     coin: function () { chime(1318, 1760, 55, 'sine', 0.11); },
     ring: function () { chime(1046, 1568, 80, 'triangle', 0.12); },
     nearMiss: function () { tone(340, 0.14, 'triangle', 0.1, 620); },
+    powerup: function () {
+      var notes = [880, 1174, 1568];
+      for (var i = 0; i < notes.length; i++) {
+        (function (freq, delay) {
+          setTimeout(function () { tone(freq, 0.12, 'sine', 0.11); }, delay);
+        })(notes[i], i * 70);
+      }
+    },
+    shield: function () {
+      tone(240, 0.22, 'sawtooth', 0.1, 90);
+      chime(1200, 1600, 90, 'sine', 0.1);
+    },
+    gustWarn: function () { tone(300, 0.25, 'triangle', 0.09, 520); },
+    // The abduction warble: two eerie notes gliding upward.
+    abduct: function () {
+      tone(280, 0.9, 'sine', 0.12, 980);
+      setTimeout(function () { tone(520, 0.9, 'sine', 0.1, 1560); }, 180);
+    },
+    // The alien bonus jingle: a bright little four-note sparkle.
+    alien: function () {
+      var notes = [1046, 1318, 1568, 2093];
+      for (var i = 0; i < notes.length; i++) {
+        (function (freq, delay) {
+          setTimeout(function () { tone(freq, 0.14, 'sine', 0.11); }, delay);
+        })(notes[i], i * 80);
+      }
+    },
     crash: function () { tone(220, 0.35, 'sawtooth', 0.14, 60); },
     fanfare: function () {
       var notes = [523, 659, 784, 1046];
