@@ -103,6 +103,38 @@
         border-radius: 999px;
         white-space: nowrap;
       }
+      .hud .wind {
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        background: rgba(200, 120, 20, .85);
+        padding: 4px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .hud .wind[hidden] { display: none; }
+
+      /* Active power-up chips, bottom right of the stage. */
+      .powerchips {
+        position: absolute;
+        right: 14px;
+        bottom: 12px;
+        display: flex;
+        gap: 6px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .powerchips .chip {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .06em;
+        color: #fff;
+        background: rgba(16, 32, 44, .62);
+        border: 1px solid rgba(255, 255, 255, .3);
+        padding: 4px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
 
       /* Flight instruments: altitude, speed and heading, lit chips along the bottom edge. */
       .instruments {
@@ -177,6 +209,7 @@
         overscroll-behavior: contain;
         background: rgba(16, 32, 44, .45);
         backdrop-filter: blur(2px);
+        z-index: 5;
       }
       .overlay .card { margin-top: auto; margin-bottom: auto; flex: none; }
       .overlay[hidden] { display: none; }
@@ -193,6 +226,7 @@
       .overlay p { margin: 0 0 6px; font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
       .overlay .final { font-size: 15px; color: var(--ink); }
       .overlay .final b { font-size: 30px; color: var(--accent); }
+      .overlay .new { font-weight: 600; color: var(--accent); }
       .overlay .newbest[hidden] { display: none; }
       .overlay .newbest {
         display: inline-block;
@@ -274,6 +308,10 @@
       @media (max-width: 560px) {
         .overlay { padding: 8px; gap: 8px; }
         .overlay .card { padding: 13px 15px 14px; }
+        /* On a phone the stage is short, so the start card must be compact:
+           the long intro and the key chips are already covered by the header
+           hint above the stage, and hiding them keeps the Start button visible. */
+        #startOverlay .intro, #startOverlay .keys { display: none; }
         .overlay h2 { font-size: 19px; margin-bottom: 4px; }
         .overlay p { font-size: 12px; line-height: 1.45; margin-bottom: 3px; }
         .keys { margin: 5px 0 8px; gap: 5px; }
@@ -316,6 +354,7 @@
           <div class="side">
             <div class="best" id="hudBest">Best 0</div>
             <div class="scene" id="hudScene">Dawn Canyon · 10 to go</div>
+            <div class="wind" id="windChip" hidden>Wind ↑</div>
           </div>
         </div>
 
@@ -325,19 +364,25 @@
           <div class="gauge"><span class="lbl">HDG</span><span class="val"><span id="instHdg">090</span><small>°</small></span></div>
         </div>
 
+        <div class="powerchips" id="powerChips" aria-hidden="true"></div>
+
         <div class="toast" id="sceneToast" aria-hidden="true"></div>
 
         <div class="overlay" id="startOverlay">
           <div class="card">
             <h2>Ready for Takeoff</h2>
-            <p>Take off from Runway 27. Hold to climb, release to descend, and fly through the pillar gaps to score. Thread the golden rings for bonus points, chain coins and skim the edges for more. Every 10 points brings a new landscape; reach 50 to cross the finish line. Hit a pillar or the ground and it's over.</p>
+            <p class="intro">Take off from Runway 27. Hold to climb, release to descend, and fly through the pillar gaps to score. Thread the golden rings for bonus points, chain coins and skim the edges for more. Every 10 points brings a new landscape. In Challenge, reach 50 to cross the finish line; in Endless, fly as far as you can. Hit a pillar or the ground and it's over.</p>
+            <p class="new">New on this flight: power-ups hide in the gaps — a shield that saves you once, slow motion, and a coin magnet. Watch for wind gusts and pillars that drift. At night, keep an eye on the sky.</p>
             <div class="keys">
               <span>Hold Space / ↑ / W to climb</span>
               <span>Hold mouse to climb</span>
               <span>Hold touch to climb</span>
               <span>P to pause</span>
             </div>
-            <button class="btn" id="startBtn" type="button">Start Flying</button>
+            <div class="btn-row">
+              <button class="btn" id="startBtn" type="button">Challenge · 50 pts</button>
+              <button class="btn-ghost" id="endlessBtn" type="button">Endless</button>
+            </div>
           </div>
         </div>
 
@@ -348,6 +393,7 @@
             <p id="finalBest">Best 0</p>
             <p id="finalCoins">Coins collected: 0</p>
             <p id="finalRings">Rings flown: 0</p>
+            <p id="finalCombo">Best combo ×0</p>
             <button class="btn" id="againBtn" type="button">Fly Again</button>
           </div>
         </div>
@@ -380,7 +426,7 @@
         <button id="restartBtn" type="button">Restart</button>
         <button id="soundBtn" type="button" aria-pressed="true">Sound: On</button>
         <span class="spacer"></span>
-        <span class="note">Difficulty rises very slowly: speed picks up only slightly over a long flight, and gaps narrow just a touch. The scenery changes every 10 points — five landscapes in all — and after 50 points it loops back to the first. Rings, coins and near-miss skims also score.</span>
+        <span class="note">Difficulty rises very slowly: speed picks up only slightly over a long flight, and gaps narrow just a touch. The scenery changes every 10 points — five landscapes in all — and after 50 points it loops back to the first. Rings, coins and near-miss skims also score. Power-ups hide in the gaps: shield, slow motion, magnet. Wind gusts and drifting pillars appear as you fly on.</span>
       </div>
 
       <footer>All artwork and sound effects are drawn and synthesized in code — no external assets, and it works offline.</footer>
